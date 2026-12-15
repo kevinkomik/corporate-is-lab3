@@ -9,7 +9,7 @@ CRM для отдела продаж: Django-проект, подключённ�
 - Python 3.12, Django 5.1
 - PostgreSQL 16 (Docker Compose)
 - Django REST Framework
-- psycopg2-binary, python-dotenv
+- psycopg2-binary, django-environ, django-debug-toolbar
 
 ## Как запустить
 
@@ -24,7 +24,7 @@ CRM для отдела продаж: Django-проект, подключённ�
    ```
    python -m venv venv --system-site-packages
    venv\Scripts\activate          # Windows
-   pip install django djangorestframework psycopg2-binary python-dotenv
+   pip install -r requirements.txt
    ```
 
 3. Создать файл `.env` с параметрами подключения (см. `.env.example`). Сам `.env` в репозиторий не коммитится.
@@ -63,6 +63,17 @@ curl -X POST http://127.0.0.1:8000/api/employees/ \
   -H "Content-Type: application/json" \
   -d '{"full_name": "Иванова Анна", "position": "Менеджер", "hired_at": "2026-09-15", "department": 1}'
 ```
+
+## Кастомная модель пользователя
+
+Используется собственная модель `accounts.User` (наследует `AbstractUser`), подключённая через `AUTH_USER_MODEL`. К стандартным полям добавлены:
+
+- `phone` — рабочий телефон;
+- `employee` — связь OneToOne с карточкой сотрудника (`Employee`), чтобы система знала, под какой учёткой работает сотрудник и из какого он отдела.
+
+### Почему пришлось пересоздать базу
+
+Таблица пользователя — не просто отдельная таблица: на неё ссылаются встроенные приложения (`admin`, `auth`) через внешние ключи. Когда база уже создана со стандартной моделью `auth.User`, таблица `django_admin_log` (журнал действий в админке) уже привязана к `auth_user`. При попытке подключить свою модель пользователя миграция `accounts.0001` должна была бы выполниться раньше миграции `admin.0001`, но та уже применена — Django выдаёт `InconsistentMigrationHistory` и отказывается продолжать. Поэтому кастомную модель пользователя заводят в самом начале проекта, а не после наполнения базы данными.
 
 ## Идея мини-ИС (итоговый проект)
 
